@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SmartMoney - จัดการการเงินอย่างมืออาชีพ</title>
+  
+  <!-- ดึงไลบรารีที่จำเป็น -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- เชื่อมต่อไฟล์ CSS ชื่อ text.css -->
+  <link rel="stylesheet" href="text.css">
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col font-prompt">
+
+  <!-- Navbar -->
+  <nav class="bg-white shadow-sm sticky top-0 z-40 border-b border-slate-100">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex justify-between h-16 items-center">
+        <!-- โลโก้ และ ปุ่ม 3 ขีด -->
+        <div class="flex items-center select-none">
+          <button id="sidebar-toggle" onclick="app.toggleSidebar()" class="hidden mr-4 text-slate-600 hover:text-blue-600 transition">
+            <i data-lucide="menu" class="h-6 w-6"></i>
+          </button>
+          <div class="p-1.5 bg-blue-100 rounded-full mr-2 text-blue-600">
+            <i data-lucide="wallet" class="h-6 w-6"></i>
+          </div>
+          <span class="font-bold text-xl tracking-tight text-slate-900">SmartMoney</span>
+        </div>
+        
+        <!-- เมนูก่อนล็อกอิน -->
+        <div id="nav-guest" class="flex space-x-3 items-center">
+          <button onclick="app.navigate('login')" class="px-4 py-2 text-sm font-medium text-slate-600 hover:text-blue-600 transition">เข้าสู่ระบบ</button>
+          <button onclick="app.navigate('register')" class="px-4 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700 shadow-sm transition">สมัครสมาชิก</button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Sidebar Menu -->
+  <div id="sidebar" class="fixed inset-y-0 left-0 w-64 bg-white shadow-2xl z-50 transform -translate-x-full transition-transform duration-300 flex flex-col">
+    <div class="p-5 flex justify-between items-center border-b border-slate-100 bg-slate-50">
+      <span class="font-bold text-lg text-slate-900">เมนูการใช้งาน</span>
+      <button onclick="app.toggleSidebar()" class="text-slate-400 hover:text-rose-500 transition">
+        <i data-lucide="x" class="h-6 w-6"></i>
+      </button>
+    </div>
+    <div class="p-4 flex-grow flex flex-col space-y-2 overflow-y-auto">
+      <span id="user-greeting" class="text-sm font-medium text-blue-600 mb-4 px-3 bg-blue-50 py-2 rounded-lg"></span>
+      
+      <button onclick="app.navigate('dashboard')" class="px-4 py-3 rounded-xl text-left font-medium flex items-center text-slate-700 hover:bg-slate-100 transition">
+        <i data-lucide="layout-dashboard" class="h-5 w-5 mr-3 text-blue-500"></i>จัดการเงิน
+      </button>
+      <button onclick="app.navigate('summary')" class="px-4 py-3 rounded-xl text-left font-medium flex items-center text-slate-700 hover:bg-slate-100 transition">
+        <i data-lucide="pie-chart" class="h-5 w-5 mr-3 text-emerald-500"></i>สรุปรายการ
+      </button>
+      <button onclick="app.navigate('profile')" class="px-4 py-3 rounded-xl text-left font-medium flex items-center text-slate-700 hover:bg-slate-100 transition">
+        <i data-lucide="user" class="h-5 w-5 mr-3 text-purple-500"></i>ตั้งค่าโปรไฟล์
+      </button>
+    </div>
+    <div class="p-4 border-t border-slate-100">
+      <button onclick="app.logout()" class="w-full px-4 py-3 rounded-xl text-left font-medium text-rose-500 hover:bg-rose-50 transition flex items-center">
+        <i data-lucide="log-out" class="h-5 w-5 mr-3"></i>ออกจากระบบ
+      </button>
+    </div>
+  </div>
+  <div id="sidebar-overlay" onclick="app.toggleSidebar()" class="fixed inset-0 bg-slate-900/50 z-40 hidden transition-opacity backdrop-blur-sm"></div>
+
+  <!-- พื้นที่แสดงเนื้อหาหลัก -->
+  <main id="app-content" class="flex-grow w-full"></main>
+
+  <!-- ================= Templates ================= -->
+
+  <!-- หน้า Home -->
+  <template id="tpl-home">
+    <div class="fade-in">
+      <section class="bg-gradient-to-b from-blue-50 to-slate-50 py-20 px-4 text-center">
+        <div class="max-w-3xl mx-auto">
+          <div class="inline-block bg-blue-100 text-blue-700 px-4 py-1.5 rounded-full text-sm font-medium mb-6">ผู้ช่วยการเงินส่วนตัวของคุณ</div>
+          <h1 class="text-4xl sm:text-5xl md:text-6xl font-extrabold text-slate-900 mb-6 leading-tight tracking-tight">
+            จัดการเงินง่ายๆ <br>เพื่อชีวิตที่ <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-purple-600">มั่งคั่ง</span> กว่าเดิม
+          </h1>
+          <p class="text-lg md:text-xl text-slate-600 mb-10 max-w-2xl mx-auto">
+            SmartMoney ช่วยให้คุณวางแผนงบประมาณ ติดตามรายจ่าย และวิเคราะห์พฤติกรรมทางการเงินของคุณได้อย่างมืออาชีพ
+          </p>
+          <button onclick="app.navigate('login')" class="px-8 py-3.5 bg-slate-900 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all flex mx-auto items-center">
+            เริ่มต้นใช้งานฟรี <i data-lucide="arrow-right" class="ml-2 h-5 w-5"></i>
+          </button>
+        </div>
+      </section>
+    </div>
+  </template>
+
+  <!-- หน้าเข้าสู่ระบบ (Login) -->
+  <template id="tpl-login">
+    <div class="fade-in min-h-[80vh] flex items-center justify-center px-4 py-12">
+      <div class="max-w-md w-full bg-white p-8 rounded-3xl shadow-xl shadow-slate-200/50 border border-slate-100">
+        <div class="text-center mb-8">
+          <div class="mx-auto mb-4 w-16 h-16 bg-blue-100 text-blue-600 rounded-2xl flex items-center justify-center drop-shadow-md">
+            <i data-lucide="wallet" class="w-10 h-10"></i>
+          </div>
+          <h2 class="text-2xl font-bold text-slate-900">เข้าสู่ระบบ</h2>
+        </div>
+        <form onsubmit="app.login(event)" class="space-y-5">
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1.5">อีเมล</label>
+            <input type="email" id="login-email" name="email" autocomplete="username" required class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 outline-none transition" placeholder="email@example.com">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1.5">รหัสผ่าน</label>
+            <input type="password" id="login-password" name="password" autocomplete="current-password" required class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 outline-none transition" placeholder="••••••••">
+          </div>
+          <div class="flex items-center justify-between">
+            <label class="flex items-center text-sm text-slate-600 cursor-pointer">
+              <input type="checkbox" id="remember-email" class="mr-2 w-4 h-4 rounded border-slate-300 text-blue-600">
+              จดจำอีเมลของฉันไว้
+            </label>
+          </div>
+          <button type="submit" class="w-full py-3.5 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 shadow-lg shadow-blue-600/30 transition-all hover:-translate-y-0.5">เข้าสู่ระบบ</button>
+          <p class="text-center text-sm text-slate-500 mt-4">ยังไม่มีบัญชี? <a href="#" onclick="app.navigate('register'); return false;" class="text-blue-600 hover:underline font-medium">สมัครสมาชิก</a></p>
+        </form>
+      </div>
+    </div>
+  </template>
+
+  <!-- หน้าสมัครสมาชิก (Register) -->
+  <template id="tpl-register">
+    <div class="fade-in min-h-[80vh] flex items-center justify-center px-4 py-12">
+      <div class="max-w-md w-full bg-white p-8 rounded-3xl shadow-xl shadow-slate-200/50 border border-slate-100">
+        <div class="text-center mb-8">
+          <div class="mx-auto mb-4 w-16 h-16 bg-blue-100 text-blue-600 rounded-2xl flex items-center justify-center drop-shadow-md">
+            <i data-lucide="wallet" class="w-10 h-10"></i>
+          </div>
+          <h2 class="text-2xl font-bold text-slate-900">สมัครสมาชิก</h2>
+        </div>
+        <form onsubmit="app.register(event)" class="space-y-5">
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1.5">ชื่อผู้ใช้งาน</label>
+            <input type="text" id="reg-username" name="nickname" autocomplete="nickname" required class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 outline-none transition" placeholder="เช่น JohnDoe">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1.5">อีเมล (ต้องใช้งานได้จริง)</label>
+            <input type="email" id="reg-email" name="email" autocomplete="username" required class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 outline-none transition" placeholder="email@example.com">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1.5">รหัสผ่าน</label>
+            <input type="password" id="reg-password" name="password" autocomplete="new-password" required minlength="6" 
+              pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@&]).+" 
+              title="รหัสผ่านต้องมีอักษรพิมพ์ใหญ่ พิมพ์เล็ก ตัวเลข และเครื่องหมาย @ หรือ & อย่างน้อย 1 ตัว"
+              class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 outline-none transition" 
+              placeholder="เช่น 123456789@aB">
+            <p class="text-xs text-slate-500 mt-2">*รหัสผ่านต้องมีตัวพิมพ์ใหญ่ 1 ตัว, พิมพ์เล็ก 1 ตัว, ตัวเลข 1 ตัว และ @ หรือ &</p>
+          </div>
+          <button type="submit" class="w-full py-3.5 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 shadow-lg shadow-blue-600/30 transition-all hover:-translate-y-0.5">ยืนยันการสมัคร</button>
+          <p class="text-center text-sm text-slate-500 mt-4">มีบัญชีอยู่แล้ว? <a href="#" onclick="app.navigate('login'); return false;" class="text-blue-600 hover:underline font-medium">เข้าสู่ระบบ</a></p>
+        </form>
+      </div>
+    </div>
+  </template>
+
+  <!-- หน้าจัดการเงิน (Dashboard) -->
+  <template id="tpl-dashboard">
+    <!-- แถบสรุปสีดำแบบลอยเมื่อเลื่อนหน้าจอลง -->
+    <div id="sticky-summary-bar" class="fixed top-16 left-0 right-0 z-30 bg-slate-900/95 backdrop-blur-md text-white shadow-lg border-b border-slate-800 transform -translate-y-full opacity-0 pointer-events-none transition-all duration-300">
+      <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between text-xs sm:text-sm">
+        <div>
+          <span class="text-slate-400 block text-[11px]">งบประมาณ</span>
+          <span id="sticky-budget" class="font-bold text-white">0 ฿</span>
+        </div>
+        <div class="text-center">
+          <span class="text-slate-400 block text-[11px]">ใช้ไปแล้ว</span>
+          <span id="sticky-expense" class="font-bold text-rose-400">0 ฿</span>
+        </div>
+        <div class="text-right">
+          <span class="text-slate-400 block text-[11px]">คงเหลือ</span>
+          <span id="sticky-remain" class="font-bold text-emerald-400">0 ฿</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="max-w-3xl mx-auto px-4 py-8 fade-in space-y-6">
+      
+      <!-- Dashboard Card สรุปยอดด้านบน -->
+      <div id="main-dashboard-card" class="bg-slate-900 rounded-3xl p-6 md:p-8 text-white shadow-xl shadow-slate-900/20 relative overflow-hidden">
+        <div class="absolute -right-20 -top-20 w-64 h-64 bg-blue-500 rounded-full mix-blend-screen blur-[80px] opacity-30"></div>
+        <div class="relative z-10">
+          <p class="text-slate-400 text-sm font-medium mb-1">งบประมาณที่ตั้งไว้</p>
+          <div class="text-4xl md:text-5xl font-extrabold mb-8 tracking-tight"><span id="dash-budget">0</span> <span class="text-xl text-slate-500 font-normal">THB</span></div>
+          
+          <div class="bg-slate-800/80 backdrop-blur-sm rounded-2xl p-5 mb-8 border border-slate-700/50">
+            <div class="flex justify-between items-center mb-3">
+              <span class="text-sm text-slate-400 font-medium">ใช้ไปแล้ว</span>
+              <span id="dash-expense" class="font-bold text-rose-400">0 ฿</span>
+            </div>
+            <div class="flex justify-between items-center pt-3 border-t border-slate-700">
+              <span class="text-sm text-slate-400 font-medium">คงเหลือ</span>
+              <span id="dash-remain" class="font-bold text-emerald-400 text-xl">0 ฿</span>
+            </div>
+          </div>
+          <!-- แถบสัดส่วนเงิน -->
+          <div id="dash-breakdown" class="space-y-4"></div>
+        </div>
+      </div>
+
+      <!-- 1. ตั้งค่างบประมาณ -->
+      <div class="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-slate-100">
+        <h2 class="text-lg font-bold mb-6 flex items-center text-slate-800">
+          <div class="p-1.5 bg-blue-50 text-blue-600 rounded-lg mr-3"><i data-lucide="settings" class="h-5 w-5"></i></div> 
+          ตั้งค่างบประมาณ
+        </h2>
+        <div class="space-y-5">
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-2">ยอดเงินรวม (บาท)</label>
+            <input type="text" id="input-budget" oninput="app.formatCurrencyInput(this)" class="w-full px-4 py-3.5 rounded-xl border border-slate-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 outline-none transition text-slate-900" placeholder="ระบุยอดเงินที่ต้องการบริหาร">
+            <p id="budget-lock-hint" class="text-xs text-amber-600 font-medium mt-2 flex items-center">
+              ⚠️ กรุณากรอกยอดเงินรวมก่อน เพื่อเลือกสูตรและบันทึกค่าใช้จ่าย
+            </p>
+          </div>
+          
+          <div class="requires-budget transition-opacity duration-300">
+            <label class="block text-sm font-medium text-slate-700 mb-2">สูตรการเงิน</label>
+            <div class="grid grid-cols-3 gap-3">
+              <button type="button" onclick="app.setFormula('50/30/20')" id="btn-f-503020" class="f-btn py-2.5 rounded-xl border text-sm font-medium">50/30/20</button>
+              <button type="button" onclick="app.setFormula('80/20')" id="btn-f-8020" class="f-btn py-2.5 rounded-xl border text-sm font-medium">80/20</button>
+              <button type="button" onclick="app.setFormula('custom')" id="btn-f-custom" class="f-btn py-2.5 rounded-xl border text-sm font-medium">กำหนดเอง</button>
+            </div>
+          </div>
+          <!-- กล่องกำหนดสูตรเอง -->
+          <div id="custom-formula-box" class="hidden requires-budget transition-opacity duration-300 bg-slate-50 p-5 rounded-2xl border border-slate-100">
+            <div class="flex justify-between items-center mb-3">
+              <span class="text-sm font-medium text-slate-700">กำหนดสัดส่วน (%)</span>
+              <span id="custom-sum-text" class="text-sm font-bold text-slate-500">รวม: 0%</span>
+            </div>
+            <div class="grid grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs mb-1.5 text-slate-500 text-center">จำเป็น</label>
+                <input type="number" min="0" max="100" id="c-needs" class="w-full px-2 py-2 border border-slate-200 rounded-lg text-sm text-center focus:border-blue-500 outline-none">
+              </div>
+              <div>
+                <label class="block text-xs mb-1.5 text-slate-500 text-center">ต้องการ</label>
+                <input type="number" min="0" max="100" id="c-wants" class="w-full px-2 py-2 border border-slate-200 rounded-lg text-sm text-center focus:border-blue-500 outline-none">
+              </div>
+              <div>
+                <label class="block text-xs mb-1.5 text-slate-500 text-center">ออม</label>
+                <input type="number" min="0" max="100" id="c-savings" class="w-full px-2 py-2 border border-slate-200 rounded-lg text-sm text-center focus:border-blue-500 outline-none">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. บันทึกค่าใช้จ่าย -->
+      <div class="requires-budget transition-opacity duration-300 bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-slate-100">
+        <h2 class="text-lg font-bold mb-6 flex items-center text-slate-800">
+          <div class="p-1.5 bg-emerald-50 text-emerald-600 rounded-lg mr-3"><i data-lucide="plus" class="h-5 w-5"></i></div> 
+          บันทึกค่าใช้จ่าย
+        </h2>
+        <form onsubmit="app.addExpense(event)" class="space-y-5">
+          <div>
+            <label class="block text-sm font-medium mb-1.5 text-slate-700">หมวดหมู่</label>
+            <div class="relative">
+              <select id="exp-category" class="w-full px-4 py-3.5 rounded-xl border border-slate-200 appearance-none bg-white focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 outline-none">
+                <option value="อาหาร">🍔 อาหารและเครื่องดื่ม</option>
+                <option value="เดินทาง">🚗 การเดินทาง</option>
+                <option value="ที่พัก/บิล">🏠 ที่พัก & บิลสาธารณูปโภค</option>
+                <option value="ช้อปปิ้ง">🛍️ ช้อปปิ้ง</option>
+                <option value="บันเทิง">🎬 ความบันเทิง</option>
+                <option value="อื่นๆ">📦 อื่นๆ</option>
+              </select>
+              <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-slate-500">
+                <i data-lucide="chevron-down" class="h-4 w-4"></i>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-medium mb-1.5 text-slate-700">ชื่อรายการ</label>
+              <input type="text" id="exp-name" required class="w-full px-4 py-3.5 rounded-xl border border-slate-200 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 outline-none" placeholder="เช่น ค่าขนม, ค่ากาแฟ">
+            </div>
+            <div>
+              <label class="block text-sm font-medium mb-1.5 text-slate-700">จำนวนเงิน (บาท)</label>
+              <input type="text" id="exp-amount" required oninput="app.formatCurrencyInput(this)" class="w-full px-4 py-3.5 rounded-xl border border-slate-200 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 outline-none" placeholder="0">
+            </div>
+          </div>
+          <button type="submit" class="w-full py-4 bg-[#10b981] text-white font-bold rounded-xl hover:bg-emerald-600 shadow-lg shadow-emerald-500/30 transition-all hover:-translate-y-0.5">
+            เพิ่มรายการ
+          </button>
+        </form>
+      </div>
+
+      <!-- 3. รายการที่พึ่งกรอก -->
+      <div class="requires-budget transition-opacity duration-300 bg-white p-6 rounded-3xl shadow-sm border border-slate-100">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+          <h3 class="text-sm font-bold text-slate-800">รายการใช้จ่ายที่คุณบันทึก</h3>
+          <span class="text-xs font-medium bg-slate-100 text-slate-500 px-2 py-1 rounded-full"><span id="exp-count">0</span> รายการ</span>
+        </div>
+        <div id="exp-list" class="space-y-2 max-h-[300px] overflow-y-auto custom-scrollbar pr-2"></div>
+      </div>
+
+      <!-- 4. ปุ่มบันทึกใหญ่ล่างสุด -->
+      <button onclick="app.saveSessionToHistory()" class="requires-budget transition-opacity duration-300 w-full py-5 mt-4 bg-blue-600 text-white text-lg font-bold rounded-2xl hover:bg-blue-700 shadow-xl shadow-blue-500/40 transition-all flex items-center justify-center hover:-translate-y-1">
+        <i data-lucide="check-circle" class="w-6 h-6 mr-2"></i> บันทึกทุกอย่างและดูสรุป
+      </button>
+
+    </div>
+  </template>
+
+  <!-- หน้าสรุป (Summary) -->
+  <!-- หน้าสรุป (Summary) -->
+  <template id="tpl-summary">
+    <div class="max-w-5xl mx-auto px-4 py-8 fade-in">
+      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 gap-4">
+        <h1 class="text-2xl font-bold flex items-center text-slate-900">
+          <div class="p-1.5 bg-blue-50 text-blue-600 rounded-lg mr-3"><i data-lucide="bar-chart-2" class="h-6 w-6"></i></div>
+          สรุปรายการที่คุณจ่าย
+        </h1>
+        <button onclick="app.clearHistory()" class="text-sm text-rose-500 hover:text-rose-700 font-medium flex items-center bg-rose-50 px-3 py-1.5 rounded-lg transition">
+          <i data-lucide="trash-2" class="h-4 w-4 mr-1.5"></i> ล้างประวัติทั้งหมด
+        </button>
+      </div>
+
+      <!-- แถบเลือกดูประวัติย้อนหลัง (สูงสุด 5 ครั้ง) -->
+      <div id="history-selector-container" class="mb-6 bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
+        <p class="text-xs font-semibold text-slate-500 mb-3">เลือกดูสรุปยอดย้อนหลัง (เก็บสูงสุด 5 ครั้งล่าสุด)</p>
+        <div id="history-selector" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- กราฟวงกลม และ กราฟแท่ง -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <div class="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-slate-100">
+          <div class="flex justify-between items-center mb-6">
+            <h2 class="text-base font-bold text-slate-800">สัดส่วนค่าใช้จ่าย และ ยอดเงินคงเหลือ</h2>
+            <span id="pie-session-badge" class="text-xs font-semibold bg-blue-50 text-blue-600 px-2.5 py-1 rounded-full"></span>
+          </div>
+          <div class="h-[300px]"><canvas id="chart-pie"></canvas></div>
+        </div>
+        <div class="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-slate-100">
+          <h2 class="text-base font-bold text-slate-800 mb-6">แนวโน้มการใช้งบประมาณ (5 ครั้งล่าสุด)</h2>
+          <div class="h-[300px]"><canvas id="chart-bar"></canvas></div>
+        </div>
+      </div>
+
+      <!-- ตารางแสดงรายละเอียด -->
+      <div class="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden">
+        <div class="px-6 py-5 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center">
+          <h2 class="font-bold text-slate-800">สรุปยอดตามรายการที่ป้อน</h2>
+          <span id="table-session-date" class="text-xs text-slate-500"></span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm whitespace-nowrap">
+            <thead class="bg-white border-b border-slate-100 text-slate-500">
+              <tr>
+                <th class="px-6 py-4 font-semibold">ชื่อรายการที่ระบุ</th>
+                <th class="px-6 py-4 font-semibold text-right">ยอดรวมที่ใช้ไป</th>
+              </tr>
+            </thead>
+            <tbody id="summary-items-table" class="divide-y divide-slate-50"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- หน้าตั้งค่าโปรไฟล์ (Profile) -->
+  <template id="tpl-profile">
+    <div class="max-w-3xl mx-auto px-4 py-8 fade-in space-y-6">
+      <div class="flex items-center space-x-3 mb-6">
+        <div class="p-2 bg-blue-50 text-blue-600 rounded-xl">
+          <i data-lucide="user-cog" class="h-6 w-6"></i>
+        </div>
+        <h1 class="text-2xl font-bold text-slate-900">ตั้งค่าโปรไฟล์</h1>
+      </div>
+
+      <div class="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-slate-100 space-y-6">
+        <h2 class="text-lg font-bold text-slate-800 border-b border-slate-100 pb-3">ข้อมูลผู้ใช้งาน</h2>
+        <form onsubmit="app.updateProfile(event)" class="space-y-5">
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1.5">ชื่อผู้ใช้งาน</label>
+            <input type="text" id="profile-username" required class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 outline-none transition" placeholder="ชื่อผู้ใช้งานของคุณ">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1.5">อีเมล (ไม่สามารถเปลี่ยนได้ที่นี่)</label>
+            <input type="email" id="profile-email" disabled class="w-full px-4 py-3 rounded-xl border border-slate-100 bg-slate-50 text-slate-500 outline-none cursor-not-allowed">
+          </div>
+          <button type="submit" class="px-6 py-3 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 shadow-md transition-all">บันทึกชื่อผู้ใช้งาน</button>
+        </form>
+      </div>
+
+      <div class="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-slate-100 space-y-6">
+        <h2 class="text-lg font-bold text-slate-800 border-b border-slate-100 pb-3">ความปลอดภัย</h2>
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+          <div>
+            <h3 class="font-semibold text-slate-800 text-sm">เปลี่ยนรหัสผ่าน</h3>
+            <p class="text-xs text-slate-500 mt-1">ระบบจะส่งลิงก์สำหรับรีเซ็ตรหัสผ่านไปยังอีเมลของคุณ</p>
+          </div>
+          <button onclick="app.sendPasswordReset()" class="px-5 py-2.5 bg-slate-100 text-slate-700 font-semibold rounded-xl hover:bg-slate-200 transition">ส่งอีเมลเปลี่ยนรหัสผ่าน</button>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- เชื่อมต่อไฟล์ JavaScript ชื่อ text.js -->
+  <script type="module" src="text.js"></script>
+</body>
+</html>
